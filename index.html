@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RupeeRadar - UPI Spend Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <div class="container">
+                <div class="logo">RupeeRadar</div>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- Upload View -->
+            <div id="upload-view" class="view active">
+                <div class="hero-section">
+                    <h1 class="hero-title">Take Control of Your Finances</h1>
+                    <p class="hero-subtitle">Instantly analyze your UPI spends, detect recurring subscriptions, and find your top expenses without sharing your data.</p>
+                </div>
+                
+                <div class="upload-container">
+                    <div class="upload-card main-upload">
+                        <div class="privacy-badge">
+                            <svg class="icon" viewBox="0 0 20 20" fill="currentColor">
+                              <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                            </svg>
+                            100% Private &mdash; Data never leaves your device
+                        </div>
+                        
+                        <h2>Upload Bank Statement</h2>
+                        <p class="text-muted">Select your CSV bank statement to generate your dashboard.</p>
+                        
+                        <div class="upload-dropzone">
+                            <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                            <input type="file" id="csvFileInput" accept=".csv">
+                            <label for="csvFileInput" class="btn-primary btn-large">Browse CSV File</label>
+                            <p class="help-text">Supports standard bank CSV formats</p>
+                        </div>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>How to get your CSV Statement?</h3>
+                        <div class="guide-grid">
+                            <div class="guide-card">
+                                <div class="guide-icon hdfc-color">H</div>
+                                <h4>HDFC Bank</h4>
+                                <p>NetBanking &rarr; Accounts &rarr; Enquire &rarr; Account Statement &rarr; Select Dates &rarr; Format: CSV</p>
+                            </div>
+                            <div class="guide-card">
+                                <div class="guide-icon icici-color">I</div>
+                                <h4>ICICI Bank</h4>
+                                <p>Internet Banking &rarr; Bank Accounts &rarr; Statements &rarr; Select Dates &rarr; Format: CSV</p>
+                            </div>
+                            <div class="guide-card">
+                                <div class="guide-icon sbi-color">S</div>
+                                <h4>SBI / Axis</h4>
+                                <p>Internet Banking &rarr; Account Statement &rarr; Select Dates &rarr; Format: Excel/CSV &rarr; Download</p>
+                            </div>
+                            <div class="guide-card">
+                                <div class="guide-icon info-color">!</div>
+                                <h4>UPI Apps</h4>
+                                <p>GPay &amp; PhonePe don't offer CSV downloads. Please use your bank's NetBanking portal.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view">
+                <div class="dashboard-header">
+                    <button id="upload-another-btn" class="btn-link">← Upload another</button>
+                    <h1>Spending Analysis</h1>
+                    <p id="file-meta-info" class="meta-info">filename.csv - 0 transactions - Date to Date</p>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="summary">Summary</button>
+                    <button class="tab-btn" data-tab="transactions">Transactions</button>
+                    <button class="tab-btn" data-tab="recurring">Recurring <span id="recurring-badge" class="badge">0</span></button>
+                    <button class="tab-btn" data-tab="insights">Insights</button>
+                </div>
+
+                <div class="tab-content-wrapper">
+                    <!-- Summary Tab -->
+                    <div id="tab-summary" class="tab-pane active">
+                        <div class="section-header">
+                            <h2>Overview</h2>
+                            <label class="toggle-label">
+                                <input type="checkbox" id="month-toggle">
+                                <span>This month only</span>
+                            </label>
+                        </div>
+                        
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <h3>Total Income</h3>
+                                <p id="total-income" class="value success">₹0.00</p>
+                            </div>
+                            <div class="metric-card">
+                                <h3>Total Spend</h3>
+                                <p id="total-spend" class="value danger">₹0.00</p>
+                            </div>
+                            <div class="metric-card">
+                                <h3>Savings</h3>
+                                <p id="total-savings" class="value success">₹0.00</p>
+                            </div>
+                            <div class="metric-card">
+                                <h3>Savings Rate</h3>
+                                <p id="savings-rate" class="value">0%</p>
+                            </div>
+                        </div>
+
+                        <div id="recurring-banner" class="banner hidden">
+                            <p>Recurring commitments: <span id="recurring-total">₹0.00</span>/month</p>
+                        </div>
+
+                        <div class="charts-grid">
+                            <div class="chart-card">
+                                <h3>Spend by Category</h3>
+                                <div class="chart-container pie-container">
+                                    <canvas id="categoryChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-card">
+                                <h3>Monthly Trend</h3>
+                                <div class="chart-container bar-container">
+                                    <canvas id="trendChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Transactions Tab -->
+                    <div id="tab-transactions" class="tab-pane">
+                        <div class="table-container">
+                            <table id="transactions-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Narration</th>
+                                        <th class="amount-col">Amount</th>
+                                        <th>Category</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Recurring Tab -->
+                    <div id="tab-recurring" class="tab-pane">
+                        <div id="recurring-banner-tab" class="banner success-bg hidden">
+                            <p><span id="recurring-count-text">0</span> recurring payments totaling <span id="recurring-total-tab">₹0.00</span>/month</p>
+                        </div>
+                        <div id="recurring-list" class="recurring-grid">
+                            <!-- Cards populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Insights Tab -->
+                    <div id="tab-insights" class="tab-pane">
+                        <div id="insights-list" class="insights-grid">
+                            <!-- Cards populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
